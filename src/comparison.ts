@@ -1,8 +1,46 @@
 import { fmt, formatSlope, t } from './i18n.ts'
 import { icon } from './icons.ts'
+import type { Snapshot } from './illustration.ts'
 import { curves, derivative, det, triangle, type Lab } from './math.ts'
 import type { State } from './panels.ts'
 import { position } from './plot.ts'
+
+export type Reference = Snapshot & { originalCrop?: Snapshot }
+
+export function constrainPan(s: State, { width, height }: Snapshot['viewport']) {
+  const extent = Math.max(0, s.zoom - 1) / 2
+  s.panX = Math.max(-width * extent, Math.min(s.panX, width * extent))
+  s.panY = Math.max(-height * extent, Math.min(s.panY, height * extent))
+}
+
+function matchesView(current: State, original: Snapshot, viewport: Snapshot['viewport']) {
+  const projected = { ...original.state }
+  constrainPan(projected, viewport)
+  return (Object.keys(projected) as (keyof State)[]).every((key) =>
+    key === 'matrix'
+      ? projected.matrix.every((value, i) => value === current.matrix[i])
+      : projected[key] === current[key],
+  )
+}
+
+// Capture the outgoing frame before the incoming state changes the diagram's layout.
+export function swapReference(
+  current: State,
+  reference: Reference,
+  viewport: Snapshot['viewport'],
+): Reference {
+  // A phone may have clamped a desktop pan. Re-pin the original crop only if
+  // the user left the adapted experiment untouched. Never chain older swaps.
+  const { state, viewport: source, originalCrop } = reference
+  const next: Reference = structuredClone(
+    originalCrop && matchesView(current, originalCrop, viewport)
+      ? originalCrop
+      : { state: current, viewport },
+  )
+  if (state.zoom !== 1) next.originalCrop = structuredClone({ state, viewport: source })
+  Object.assign(current, structuredClone(state))
+  return next
+}
 
 type Measurement = [id: string, label: string, value: string]
 export function measurements(lab: Lab, s: State): Measurement[] {
@@ -45,7 +83,7 @@ export function comparison(lab: Lab, reference: State) {
     ([id, label, value]) =>
       `<tr data-metric="${id}"><th scope="row">${label}</th><td data-current></td><td data-reference>${value}</td></tr>`,
   )
-  const button = (action: 'restore' | 'replace' | 'clear') => {
+  const button = (action: 'restore' | 'replace' | 'swap' | 'clear') => {
     const hint = t(`${action}Hint`)
     return `<button class="action" data-act="${action}" title="${hint}" aria-label="${hint}">${icon(action === 'clear' ? 'close' : action, 17)}${t(action)}</button>`
   }
@@ -56,7 +94,7 @@ export function comparison(lab: Lab, reference: State) {
       <tbody>${rows.join('')}</tbody>
     </table>
     <div class="compare-actions">
-      ${button('restore')}${button('replace')}${button('clear')}
+      ${button('restore')}${button('replace')}${button('swap')}${button('clear')}
     </div>
   </section>`
 }

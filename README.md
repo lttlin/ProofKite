@@ -58,7 +58,9 @@ Choose **Pin reference** beside PNG (the pushpin on smaller screens). This pause
 - Pin **Reflect**, then choose **Collapse**. The determinant changes from −1 to 0 and the square flattens into a segment. A zero matrix gives a point.
 - Pin `#mp1/calculus/absolute/0/-0.5`, then set h to 0.5. The secant changes from −1 to 1. The tangent stays undefined on both sides of this comparison.
 
-**Restore** returns to the pinned parameters, puzzle position, grid and view. **Replace** pins the current state instead. **Clear** removes the reference and leaves the diagram as it is. Use **Tab** and **Enter** or **Space** to operate these buttons.
+Choose **Swap** to work on the pinned experiment while keeping your current one as the reference. This pauses any animation and exchanges the parameters, puzzle position, grid, zoom and pan. Press **Swap** again before editing to switch back. For the triangle above, the current c² changes from 32 to 25 and the reference from 25 to 32.
+
+**Restore** returns to the pinned state and leaves the reference unchanged. **Replace** pins the current state instead. **Clear** removes the reference and leaves the diagram as it is. Use **Tab** and **Enter** or **Space** to operate these buttons.
 
 Each lab keeps one reference in memory until you clear it or reload the page. You can reset, load another code, switch labs, change language or change theme without losing it. Codes always contain only the current experiment. A reference appears in a PNG only when you choose **Comparison**.
 

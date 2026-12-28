@@ -6,7 +6,7 @@ import { type Curve, snap, triangle, type Lab } from './math.ts'
 import { presets } from './labs/algebra.ts'
 import { diagram } from './diagram.ts'
 import { pointsOverlap } from './plot.ts'
-import { comparison, updateComparison } from './comparison.ts'
+import { comparison, constrainPan, swapReference, updateComparison, type Reference } from './comparison.ts'
 import { quotientPanel, sampleExample, sampleKey, updateQuotients } from './quotients.ts'
 import { pngPanel, previewPng, releasePreview } from './png.ts'
 import type { Snapshot } from './illustration.ts'
@@ -30,7 +30,7 @@ const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.qu
 const labs: Lab[] = ['geometry', 'algebra', 'calculus']
 const states = { geometry: initial(), algebra: initial(), calculus: initial() }
 // Page-lifetime snapshots. Only an explicit comparison export includes one.
-const references: Partial<Record<Lab, Snapshot>> = {}
+const references: Partial<Record<Lab, Reference>> = {}
 const quizzes = { geometry: freshQuiz(), algebra: freshQuiz(), calculus: freshQuiz() }
 const app = $('#app')
 const dialog = $<HTMLDialogElement>('dialog')
@@ -42,10 +42,8 @@ let drawnWidth = 0,
   drawnHeight = 0
 let expanded = false
 let quotientsOpen = false
-const snapshot = (): Snapshot => ({
-  state: structuredClone(s),
-  viewport: { width: drawnWidth, height: drawnHeight },
-})
+const viewport = () => ({ width: drawnWidth, height: drawnHeight })
+const snapshot = (): Snapshot => ({ state: structuredClone(s), viewport: viewport() })
 let anim = 0
 let modal: 'proof' | 'practice' | 'share' | 'export' = 'proof'
 let drag: { pointer: number; id: string; x: number; y: number; unit: number; start: typeof s } | null = null
@@ -174,10 +172,7 @@ function draw() {
   drawnWidth = size.width
   drawnHeight = size.height
   const plot = $('#plot')
-  const maxX = (size.width * Math.max(0, s.zoom - 1)) / 2,
-    maxY = (size.height * Math.max(0, s.zoom - 1)) / 2
-  s.panX = Math.max(-maxX, Math.min(s.panX, maxX))
-  s.panY = Math.max(-maxY, Math.min(s.panY, maxY))
+  constrainPan(s, size)
   const view = { ...size, panX: s.panX, panY: s.panY }
   const data = diagram(lab, s, view)
   unit = data.unit
@@ -450,16 +445,25 @@ document.addEventListener('click', (e) => {
     case 'pin':
     case 'replace':
     case 'restore':
+    case 'swap':
     case 'clear': {
       if (act === 'clear') delete references[lab]
-      else if (act === 'restore') {
+      else if (act === 'restore' || act === 'swap') {
         const reference = references[lab]
-        if (reference) Object.assign(s, structuredClone(reference.state))
+        if (!reference) return
+        if (act === 'swap') references[lab] = swapReference(s, reference, viewport())
+        else Object.assign(s, structuredClone(reference.state))
       } else references[lab] = snapshot()
       render()
       const next = act === 'pin' ? 'restore' : act === 'clear' ? 'pin' : act
       $(`[data-act="${next}"]`).focus({ preventScroll: e.detail !== 0 })
-      const feedback = { pin: 'pinned', replace: 'replaced', restore: 'restored', clear: 'cleared' } as const
+      const feedback = {
+        pin: 'pinned',
+        replace: 'replaced',
+        restore: 'restored',
+        swap: 'swapped',
+        clear: 'cleared',
+      } as const
       $('#reference-status').textContent = t(feedback[act])
       return
     }

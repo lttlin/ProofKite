@@ -1613,7 +1613,7 @@ dialog:has(.png-frame) {
     padding-inline: 0;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1060px) {
   #comparison {
     flex-direction: column;
     align-items: stretch;
@@ -1672,6 +1672,7 @@ dialog:has(.png-frame) {
     font-size: 12px;
   }
   .compare-actions {
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
